@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mis horas</title>
+<meta name="theme-color" content="#4fb3e8"><meta name="description" content="Apunta tus días y horas de trabajo y lo que te deben.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mis horas">
+<style>
+/* VOICE: herramienta de trabajo diaria, clara, sin adornos
+   IDEA: la ficha de horas de cartón que se rellena día a día
+   PICTURE: banda azul con el total del mes en grande; debajo, la ficha de días
+   COLOUR and TYPE: cielo #4fb3e8, blanco, tinta #10223a, naranja #ff7a1a; Outfit + Inter
+   LAYOUT: una columna de móvil: resumen, apuntar día, precio, lista del mes */
+:root{color-scheme:light dark;--bg:light-dark(#f3f7fa,#0b1726);--card:light-dark(#fff,#12233a);--ink:light-dark(#10223a,#e8f1f8);--mut:light-dark(#4f6276,#9bb0c4);--line:light-dark(#d9e4ed,#223a54);--sky:light-dark(#4fb3e8,#17577f);--bink:light-dark(#0b1a2c,#f2f8fc);--acc:#ff7a1a;--warn:light-dark(#a34a00,#ffb27a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px)}.wrap{max-width:640px;margin:0 auto}
+h1,h2{font-family:system-ui,-apple-system,Roboto,sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:22px;margin-bottom:14px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--sky);color:var(--bink);padding-bottom:30px}
+.mnav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mnav h1{font-size:26px;text-transform:capitalize;text-align:center;flex:1}
+.mnav button{width:48px;padding:0;font-size:24px;background:transparent;border-color:currentColor;color:inherit}
+.big{margin:22px 0 18px}.big b{display:block;font:700 clamp(56px,16vw,92px)/1 system-ui,-apple-system,Roboto,sans-serif;white-space:nowrap}
+.big span{font-size:16px;opacity:.85}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stats div{background:light-dark(rgba(255,255,255,.55),rgba(0,0,0,.22));border-radius:14px;padding:12px}
+.stats b{display:block;font:600 clamp(18px,5vw,24px)/1.15 system-ui,-apple-system,Roboto,sans-serif;white-space:nowrap}
+.stats span{font-size:13px;opacity:.85}
+.stats .money b{color:light-dark(#b44a00,#ffb27a)}
+.tot{margin-top:10px;background:light-dark(#10223a,#06101c);color:#f2f8fc;border-radius:14px;padding:12px 14px}
+.tot span{font-size:13px;opacity:.85}.tot .r3{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:2px}
+.tot b{font:600 clamp(18px,5vw,22px)/1.2 system-ui,-apple-system,Roboto,sans-serif;white-space:nowrap}.tot .am{color:#ffb27a}
+.tot .pend{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1fr) minmax(0,1fr);gap:8px 10px;align-items:baseline;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.18)}
+.pend>span{font-size:13px;opacity:.85}.pend .nm{font-size:16px}.pend b{display:block;font-size:clamp(16px,4.8vw,22px)}.pend small{font-size:13px;opacity:.8}
+.pa{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}.pa:empty{display:none}
+.pa button{background:#ff7a1a;border-color:#ff7a1a;color:#10223a}.pa .no{background:transparent;border-color:rgba(255,255,255,.5);color:#f2f8fc}.pa span{font-size:14px;flex-basis:100%}
+.inst{margin-top:10px;width:100%;background:#10223a;border-color:#10223a;color:#fff}
+#bm{margin:12px 0 0;min-height:0}#bm button{margin:8px 8px 0 0}
+.st{margin:14px 0 0;font-size:13px;opacity:.9}.st.w{font-weight:600}
+</style>
+<header class="band top"><div class="wrap">
+  <div class="mnav"><button id="prev" aria-label="Mes anterior">‹</button><h1 id="mes">Mis horas</h1><button id="next" aria-label="Mes siguiente">›</button></div>
+  <div class="big"><b id="tH">0 h</b><span>trabajadas este mes</span></div>
+  <div class="stats">
+    <div><b id="tD">0</b><span>días</span></div>
+    <div class="money"><b id="tE">0,00 €</b><span>ganado</span></div>
+    <div><b id="tW">0 h</b><span>esta semana</span></div>
+  </div>
+  <div class="tot"><span id="tS">Total acumulado</span><div class="r3"><b id="aH">0 h</b><b id="aD">0 días</b><b id="aE" class="am">0,00 €</b></div>
+    <div class="pend" id="pg"></div>
+    <div id="pa" class="pa"></div></div>
+  <p id="st" class="st" role="status">Cargando tus datos…</p>
+  <button type="button" id="inst" class="inst" hidden>Instalar la app en el móvil</button>
+</div></header>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin-bottom:14px}
+label input{display:block;width:100%;margin-top:6px;min-height:48px;font-size:16px;font-weight:500;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.opt{font-weight:400}
+.pv{min-height:1.5em;margin:0 0 14px;font-weight:600}.pv.w{color:var(--warn)}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.pri{background:var(--acc);border-color:var(--acc);color:#10223a;flex:1}
+.pre{border:1px solid var(--line);border-radius:14px;padding:6px 14px 0;margin:0 0 14px}
+.pre legend{font:600 18px system-ui,-apple-system,Roboto,sans-serif;padding:0 6px;color:var(--ink)}
+.hint.t0{margin:0 0 14px}#sm{margin:10px 0 0;min-height:0}
+.hint{font-size:13px;color:var(--mut);margin:10px 0 0}
+.gap{height:16px}
+.seg{border:0;padding:0;margin:0 0 14px}
+.seg legend{font-size:14px;font-weight:600;color:var(--mut);padding:0;margin-bottom:6px}
+.seg div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.seg label{margin:0;position:relative}
+.seg input{position:absolute;opacity:0;width:1px;height:1px;margin:0;min-height:0;padding:0}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:16px;font-weight:600;cursor:pointer}
+.seg input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.seg input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+<main>
+<section class="band"><div class="wrap">
+  <form id="f" class="card" novalidate>
+    <h2 id="ft">Apuntar un día</h2>
+    <label>Fecha<input type="date" id="fd" required></label>
+    <fieldset class="seg"><legend>¿Con quién?</legend><div>
+      <label><input type="radio" name="con" value="tito"><span id="cn-tito">Tito</span></label>
+      <label><input type="radio" name="con" value="pavon"><span id="cn-pavon">Pavón</span></label>
+    </div></fieldset>
+    <label>Título <span class="opt">(opcional)</span><input type="text" id="ftt" maxlength="60" placeholder="Ej.: Inventario"></label>
+    <div class="row">
+      <label>Entrada<input type="time" id="fi" required></label>
+      <label>Salida<input type="time" id="fo" required></label>
+    </div>
+    <label>Descanso en minutos <span class="opt">(no se cobra)</span><input type="text" id="fb" inputmode="numeric" placeholder="0" autocomplete="off"></label>
+    <label>Nota <span class="opt">(opcional)</span><input type="text" id="fn" maxlength="80" placeholder="Ej.: cubrí a un compañero"></label>
+    <p class="pv" id="pv" aria-live="polite"></p>
+    <div class="acts"><button class="pri" type="submit" id="sv">Guardar día</button><button type="button" id="cx" hidden>Cancelar</button></div>
+  </form>
+  <div class="gap"></div>
+  <div class="card">
+    <h2>Ajustes de cada uno</h2>
+    <p class="hint t0">Al elegir a una persona para apuntar un día, se rellenan solos su entrada, su salida y su descanso, y se usa su precio por hora. Puedes cambiar las horas de ese día antes de guardar.</p>
+    <fieldset class="pre"><legend id="lg-tito">Tito</legend>
+      <label>Nombre<input type="text" id="aj-tito-nombre" maxlength="20" autocomplete="off" placeholder="Tito"></label>
+      <div class="row"><label>Precio por hora (€)<input type="text" id="aj-tito-precio" inputmode="decimal" placeholder="Ej.: 9,50" autocomplete="off"></label><label>Descanso (min)<input type="text" id="aj-tito-descanso" inputmode="numeric" placeholder="0" autocomplete="off"></label></div>
+      <div class="row"><label>Entrada<input type="time" id="aj-tito-entrada"></label><label>Salida<input type="time" id="aj-tito-salida"></label></div>
+    </fieldset>
+    <fieldset class="pre"><legend id="lg-pavon">Pavón</legend>
+      <label>Nombre<input type="text" id="aj-pavon-nombre" maxlength="20" autocomplete="off" placeholder="Pavón"></label>
+      <div class="row"><label>Precio por hora (€)<input type="text" id="aj-pavon-precio" inputmode="decimal" placeholder="Ej.: 9,50" autocomplete="off"></label><label>Descanso (min)<input type="text" id="aj-pavon-descanso" inputmode="numeric" placeholder="0" autocomplete="off"></label></div>
+      <div class="row"><label>Entrada<input type="time" id="aj-pavon-entrada"></label><label>Salida<input type="time" id="aj-pavon-salida"></label></div>
+    </fieldset>
+    <div class="acts"><button type="button" class="pri" id="ss">Guardar ajustes</button></div>
+    <p class="pv" id="sm" aria-live="polite"></p>
+    <p class="hint">Cada día guarda el precio que tenía al apuntarlo. Si cambias un precio y quieres actualizar un día ya apuntado, edítalo y guárdalo de nuevo.</p>
+  </div>
+  <div class="gap"></div>
+  <div class="card">
+    <h2>Copia de seguridad</h2>
+    <p class="hint t0">Tus datos solo están guardados en este móvil. Guarda una copia de vez en cuando (por ejemplo, mándatela por WhatsApp o súbela a Drive) para no perderlos si cambias de móvil o borras la app.</p>
+    <div class="acts"><button type="button" class="pri" id="bx">Guardar copia</button><button type="button" id="bi">Cargar copia</button></div>
+    <input type="file" id="bf" accept=".json,application/json" hidden>
+    <div class="pv" id="bm" aria-live="polite"></div>
+  </div>
+</div></section>
+
+<style>
+.ls{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.it{display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.dt{grid-row:span 2;text-align:center;border-right:2px dashed var(--line);padding-right:10px}
+.dt b{display:block;font:700 28px/1 system-ui,-apple-system,Roboto,sans-serif}.dt span{font-size:13px;color:var(--mut);text-transform:capitalize}
+.tt{font:600 18px/1.2 system-ui,-apple-system,Roboto,sans-serif;margin-bottom:2px;overflow-wrap:anywhere}
+.hr{font-weight:600;font-size:17px}.hr .tm{white-space:nowrap}.hr em{font-style:normal;font-size:13px;color:var(--mut);font-weight:500}
+.sub{font-size:15px;color:var(--mut)}.sub b{color:var(--ink);font-weight:600}
+.nt{font-size:14px;margin-top:2px;overflow-wrap:anywhere}
+.bt{grid-column:2;display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.bt button{min-height:40px;padding:0 14px;font-size:14px}
+.bt .del{background:#c62f2f;border-color:#c62f2f;color:#fff}
+.bt .paid{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.bt .unpaid{border-color:var(--acc);color:var(--warn)}
+.it.ok .dt b{opacity:.55}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:3px 0}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 9px;vertical-align:2px;white-space:nowrap}
+.tag.p{background:light-dark(#ffe6d4,#4a2a12);color:var(--warn)}.tag.c{background:var(--line);color:var(--mut)}.tag.q{background:var(--sky);color:var(--bink)}
+.empty{color:var(--mut);background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:22px;text-align:center}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Días de <span id="lm">este mes</span></h2>
+  <ul id="ls" class="ls"><li class="empty">Aún no hay días apuntados en este mes.</li></ul>
+</div></section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DIA=['dom','lun','mar','mié','jue','vie','sáb'];
+const mins=(a,b)=>{const[h1,m1]=a.split(':').map(Number),[h2,m2]=b.split(':').map(Number);let x=(h2*60+m2)-(h1*60+m1);if(x<=0)x+=1440;return x};
+const fH=m=>{const h=Math.floor(m/60),r=m%60;return r?`${h} h ${r} min`:`${h} h`};
+const fHd=m=>(m/60).toLocaleString('es-ES',{maximumFractionDigits:2})+' h';
+const eur=v=>v.toLocaleString('es-ES',{style:'currency',currency:'EUR'});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const okE=v=>v&&/^\d{4}-\d{2}-\d{2}$/.test(v.fecha)&&/^\d{2}:\d{2}$/.test(v.entrada)&&/^\d{2}:\d{2}$/.test(v.salida);
+const clean=v=>({fecha:v.fecha,entrada:v.entrada,salida:v.salida,titulo:typeof v.titulo==='string'?v.titulo.slice(0,60):'',descanso:Number.isInteger(v.descanso)&&v.descanso>0&&v.descanso<1440?v.descanso:0,nota:typeof v.nota==='string'?v.nota.slice(0,80):'',precio:typeof v.precio==='number'&&v.precio>0?v.precio:null,cobrado:v.cobrado===true,con:v.con==='tito'||v.con==='pavon'?v.con:''});
+const DEF={tito:'Tito',pavon:'Pavón'};
+const nm=k=>k?((S[k]&&S[k].nombre)||DEF[k]):'Sin asignar';
+const kid=e=>e.fecha+(e.con?'_'+e.con:'');
+const getCon=()=>(document.querySelector('input[name=con]:checked')||{}).value||'';
+const setCon=v=>document.querySelectorAll('input[name=con]').forEach(r=>{r.checked=r.value===v});
+const paid=e=>Math.max(0,mins(e.entrada,e.salida)-(e.descanso||0));
+const PK=['tito','pavon'];
+const cleanS=o=>{const r={};PK.forEach(k=>{const v=(o&&o[k])||{},hm=/^\d{2}:\d{2}$/;r[k]={nombre:typeof v.nombre==='string'?v.nombre.trim().slice(0,20):'',precio:typeof v.precio==='number'&&v.precio>0?v.precio:0,entrada:hm.test(v.entrada||'')?v.entrada:'',salida:hm.test(v.salida||'')?v.salida:'',descanso:Number.isInteger(v.descanso)&&v.descanso>0&&v.descanso<1440?v.descanso:0}});return r};
+const rateFor=k=>(S[k]&&S[k].precio)||rate;
+const pay=e=>paid(e)/60*(e.precio??rateFor(e.con));
+const fmtN=v=>v?String(v).replace('.',','):'';
+const brk=()=>{const v=parseInt($('fb').value,10);return isFinite(v)&&v>0?v:0};
+
+let E={},S=cleanS({}),rate=0,editing=null,confirmDel=null,askAll=null,busy=false,mode=null,col=null,first=true;
+const now=new Date();let view={y:now.getFullYear(),m:now.getMonth()};
+const LS='mis-horas-v1';
+const loadLocal=()=>{try{const o=JSON.parse(localStorage.getItem(LS)||'{}');E={};Object.values(o.E||{}).forEach(v=>{if(okE(v)){const c=clean(v);E[kid(c)]=c}});rate=Number(o.rate)||0;S=cleanS(o.S)}catch(e){}};
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({E,rate,S}))}catch(e){st('No se pudo guardar en este móvil: puede que esté lleno.',true)}};
+const st=(t,w)=>{const s=$('st');s.textContent=t;s.classList.toggle('w',!!w)};
+
+async function putE(e){saveLocal()}
+async function delE(f){saveLocal()}
+async function putR(){saveLocal()}
+
+function render(){
+  $('mes').textContent=MES[view.m]+' '+view.y;$('lm').textContent=MES[view.m];
+  const pre=view.y+'-'+pad(view.m+1)+'-';
+  const list=Object.values(E).filter(e=>e.fecha.startsWith(pre)).sort((a,b)=>b.fecha.localeCompare(a.fecha)||a.con.localeCompare(b.con));
+  let tm=0,te=0;list.forEach(e=>{tm+=mins(e.entrada,e.salida);te+=pay(e)});
+  $('tH').textContent=fHd(tm);$('tD').textContent=list.length;$('tE').textContent=eur(te);
+  const n=new Date(),dw=(n.getDay()+6)%7,a=key(new Date(n.getFullYear(),n.getMonth(),n.getDate()-dw)),b=key(new Date(n.getFullYear(),n.getMonth(),n.getDate()-dw+6));
+  let wm=0;Object.values(E).forEach(e=>{if(e.fecha>=a&&e.fecha<=b)wm+=mins(e.entrada,e.salida)});$('tW').textContent=fHd(wm);
+  const all=Object.values(E);let ah=0,ae=0,f0='';all.forEach(e=>{ah+=mins(e.entrada,e.salida);ae+=pay(e);if(!f0||e.fecha<f0)f0=e.fecha});
+  $('aH').textContent=fHd(ah);$('aD').textContent=all.length+(all.length===1?' día':' días');$('aE').textContent=eur(ae);
+  const dd=n=>n+(n===1?' día':' días'),sum=a=>a.reduce((s,e)=>s+pay(e),0);
+  const P=['tito','pavon'];if(all.some(e=>!e.con))P.push('');
+  let pg='<span></span><span>Por cobrar</span><span>Ya cobrado</span>',pa='';
+  P.forEach(k=>{const mine=all.filter(e=>e.con===k),pe=mine.filter(e=>!e.cobrado),ce=mine.filter(e=>e.cobrado);
+    pg+=`<b class="nm">${esc(nm(k))}</b><div><b class="am">${eur(sum(pe))}</b><small>${dd(pe.length)}</small></div><div><b>${eur(sum(ce))}</b><small>${dd(ce.length)}</small></div>`;
+    if(!pe.length){if(askAll===k)askAll=null;return}
+    pa+=askAll===k?`<span>¿Marcar ${dd(pe.length)} ${k?'de '+esc(nm(k)):'sin asignar'} como ${pe.length===1?'cobrado':'cobrados'}?</span><button data-p="yes" data-k="${k}">Sí, marcar</button><button data-p="no" class="no">No</button>`
+      :askAll===null?`<button data-p="ask" data-k="${k}">${k?esc(nm(k))+' me ha pagado':'Cobrar sin asignar'}</button>`:''});
+  $('pg').innerHTML=pg;$('pa').innerHTML=pa;
+  $('tS').textContent=f0?(()=>{const d=parse(f0);return `Total acumulado desde el ${d.getDate()} de ${MES[d.getMonth()]} de ${d.getFullYear()}`})():'Total acumulado';
+  $('ls').innerHTML=list.length?list.map(e=>{
+    const d=parse(e.fecha),m=mins(e.entrada,e.salida),p=e.precio??rateFor(e.con);
+    const k=kid(e);
+    return `<li class="it${e.cobrado?' ok':''}" data-f="${k}">
+      <div class="dt"><b>${d.getDate()}</b><span>${DIA[d.getDay()]}</span></div>
+      <div>${e.titulo?`<div class="tt">${esc(e.titulo)}</div>`:''}<div class="hr"><span class="tm">${e.entrada} – ${e.salida}</span>${e.salida<=e.entrada?' <em>(día siguiente)</em>':''}</div>
+      <div class="tags">${e.con?`<span class="tag q">${esc(nm(e.con))}</span>`:''}${e.cobrado?'<span class="tag c">Cobrado</span>':'<span class="tag p">Por cobrar</span>'}</div>
+      <div class="sub"><b>${fH(m)}</b>${e.descanso?' · descanso '+fH(e.descanso):''}${p>0?' · '+eur(paid(e)/60*p):''}</div>${e.nota?`<div class="nt">${esc(e.nota)}</div>`:''}</div>
+      <div class="bt">${confirmDel===k?'<button data-a="yes" class="del">Sí, borrar</button><button data-a="no">No</button>':(e.cobrado?'<button data-a="pay" class="paid" aria-pressed="true">✓ Cobrado</button>':'<button data-a="pay" class="unpaid" aria-pressed="false">Marcar cobrado</button>')+'<button data-a="ed">Editar</button><button data-a="rm">Borrar</button>'}</div>
+    </li>`}).join(''):'<li class="empty">Aún no hay días apuntados en este mes.</li>';
+}
+function preview(){
+  const i=$('fi').value,o=$('fo').value,f=$('fd').value;let t='',w=false;
+  if(i&&o&&i!==o){const m=mins(i,o),b=brk(),pm=Math.max(0,m-b);t=fH(m);if(b)t+=' · '+fH(pm)+' pagadas';const rr=rateFor(getCon());if(rr>0)t+=' · '+eur(pm/60*rr);if(o<i)t+=' · termina al día siguiente';if(b>=m){t='El descanso no puede durar más que el turno.';w=true}}
+  const c=getCon(),k=f?kid({fecha:f,con:c}):'';
+  if(f&&E[k]&&editing!==k){t+=(t?' — ':'')+(c?'Ese día con '+nm(c):'Ese día')+' ya está apuntado: se reemplazará.';w=true}
+  $('pv').textContent=t;$('pv').classList.toggle('w',w);
+}
+function resetForm(){editing=null;$('ft').textContent='Apuntar un día';$('sv').textContent='Guardar día';$('cx').hidden=true;$('fn').value='';$('ftt').value='';$('fd').value=key(new Date());preview()}
+
+$('f').addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  if(!mode){st('Espera un momento, aún se están cargando tus datos.',true);return}
+  const f=$('fd').value,i=$('fi').value,o=$('fo').value;
+  if(!f||!i||!o){$('pv').textContent='Rellena la fecha, la entrada y la salida.';$('pv').classList.add('w');return}
+  if(i===o){$('pv').textContent='La entrada y la salida no pueden ser iguales.';$('pv').classList.add('w');return}
+  const cn=getCon();if(!cn){$('pv').textContent='Elige con quién has trabajado ese día.';$('pv').classList.add('w');return}
+  const b=brk();if(b>=mins(i,o)){$('pv').textContent='El descanso no puede durar más que el turno.';$('pv').classList.add('w');return}
+  const e={fecha:f,entrada:i,salida:o,titulo:$('ftt').value.trim().slice(0,60),descanso:b,nota:$('fn').value.trim().slice(0,80),precio:rateFor(cn)>0?rateFor(cn):null,con:cn};
+  const nk=kid(e),old=editing;e.cobrado=!!(old&&E[old]&&E[old].cobrado);E[nk]=e;if(old&&old!==nk)delete E[old];
+  const d=parse(f);view={y:d.getFullYear(),m:d.getMonth()};confirmDel=null;
+  resetForm();render();
+  if(old&&old!==nk)await delE(old);
+  await putE(e);
+});
+$('cx').addEventListener('click',resetForm);
+['fd','fi','fo','fb'].forEach(id=>$(id).addEventListener('input',preview));
+function applyPreset(k){if(editing||!S[k])return;const p=S[k];if(!(p.entrada||p.salida||p.descanso))return;if(p.entrada)$('fi').value=p.entrada;if(p.salida)$('fo').value=p.salida;$('fb').value=p.descanso||''}
+document.querySelectorAll('input[name=con]').forEach(r=>r.addEventListener('change',()=>{applyPreset(r.value);preview()}));
+$('ls').addEventListener('click',async ev=>{
+  const b=ev.target.closest('button[data-a]');if(!b)return;
+  const f=b.closest('.it').dataset.f,a=b.dataset.a;
+  if(a==='ed'){const e=E[f];if(!e)return;editing=f;$('fd').value=e.fecha;$('fi').value=e.entrada;$('fo').value=e.salida;$('fn').value=e.nota||'';$('ftt').value=e.titulo||'';$('fb').value=e.descanso||'';setCon(e.con);
+    $('ft').textContent='Editar día';$('sv').textContent='Guardar cambios';$('cx').hidden=false;preview();$('f').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(a==='pay'){const e=E[f];if(!e)return;if(!mode){st('Espera un momento, aún se están cargando tus datos.',true);return}const n={...e,cobrado:!e.cobrado};E[f]=n;render();await putE(n);return}
+  if(a==='rm'){confirmDel=f;render();return}
+  if(a==='no'){confirmDel=null;render();return}
+  if(a==='yes'){delete E[f];confirmDel=null;if(editing===f)resetForm();render();await delE(f)}
+});
+$('pa').addEventListener('click',async ev=>{
+  const b=ev.target.closest('button[data-p]');if(!b||busy)return;const p=b.dataset.p;
+  if(p==='ask'){askAll=b.dataset.k;render();return}
+  if(p==='no'){askAll=null;render();return}
+  if(!mode){st('Espera un momento, aún se están cargando tus datos.',true);return}
+  const k=b.dataset.k||'';const list=Object.values(E).filter(e=>!e.cobrado&&e.con===k).map(e=>({...e,cobrado:true}));
+  askAll=null;list.forEach(e=>{E[kid(e)]=e});render();
+  saveLocal();
+});
+$('prev').addEventListener('click',()=>{view.m--;if(view.m<0){view.m=11;view.y--}confirmDel=null;render()});
+$('next').addEventListener('click',()=>{view.m++;if(view.m>11){view.m=0;view.y++}confirmDel=null;render()});
+function fillSettings(){PK.forEach(k=>{$('cn-'+k).textContent=nm(k);$('lg-'+k).textContent=nm(k)});const a=document.activeElement;if(a&&a.id&&a.id.startsWith('aj-'))return;
+  PK.forEach(k=>{const p=S[k];$('cn-'+k).textContent=nm(k);$('lg-'+k).textContent=nm(k);$('aj-'+k+'-nombre').value=nm(k);$('aj-'+k+'-precio').value=fmtN(p.precio||rate);$('aj-'+k+'-descanso').value=p.descanso||'';$('aj-'+k+'-entrada').value=p.entrada;$('aj-'+k+'-salida').value=p.salida})}
+$('ss').addEventListener('click',async()=>{
+  document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
+  const n={};for(const k of PK){const g=f=>$('aj-'+k+'-'+f).value.trim(),nb=g('nombre'),pr=parseFloat(g('precio').replace(',','.')),de=parseInt(g('descanso'),10);
+    n[k]={nombre:nb===DEF[k]?'':nb,precio:isFinite(pr)&&pr>0?Math.round(pr*100)/100:0,entrada:g('entrada'),salida:g('salida'),descanso:isFinite(de)&&de>0&&de<1440?de:0}}
+  S=cleanS(n);fillSettings();render();preview();$('sm').textContent='Ajustes guardados.';
+  await putR();
+});
+
+const fillTimes=()=>{if($('fi').value||$('fo').value)return;const l=Object.values(E).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];if(l){$('fi').value=l.entrada;$('fo').value=l.salida;if(l.descanso)$('fb').value=l.descanso;if(l.con&&!getCon())setCon(l.con)}if(getCon())applyPreset(getCon())};
+const local=msg=>{mode='local';loadLocal();fillSettings();fillTimes();render();preview();st(msg,true)};
+
+$('fd').value=key(new Date());
+local('Los datos se guardan en este móvil. Haz una copia de seguridad de vez en cuando.');
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+// Copia de seguridad
+const today=()=>key(new Date());
+$('bx').addEventListener('click',async()=>{
+  const data=JSON.stringify({app:'mis-horas',version:1,creada:new Date().toISOString(),E,rate,S},null,1);
+  const name='mis-horas-copia-'+today()+'.json';
+  try{const file=new File([data],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Copia de Mis horas'});$('bm').textContent='Copia lista.';$('bm').classList.remove('w');return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{const u=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+    $('bm').textContent='Copia descargada: '+name+'. Guárdala en un sitio seguro.';$('bm').classList.remove('w')}
+  catch(e){$('bm').textContent='No se pudo crear la copia en este navegador.';$('bm').classList.add('w')}
+});
+let pendingImport=null;
+$('bi').addEventListener('click',()=>{$('bf').value='';$('bf').click()});
+$('bf').addEventListener('change',()=>{
+  const f=$('bf').files&&$('bf').files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{let o=null;try{o=JSON.parse(r.result)}catch(e){}
+    if(!o||o.app!=='mis-horas'||typeof o.E!=='object'){$('bm').textContent='Ese archivo no es una copia de Mis horas.';$('bm').classList.add('w');return}
+    const nE={};Object.values(o.E||{}).forEach(v=>{if(okE(v)){const c=clean(v);nE[kid(c)]=c}});
+    pendingImport={E:nE,rate:Number(o.rate)||0,S:cleanS(o.S)};const n=Object.keys(nE).length;
+    $('bm').classList.add('w');$('bm').innerHTML='';const t=document.createElement('span');
+    t.textContent=`La copia tiene ${n} ${n===1?'día':'días'}. Si la cargas, se sustituyen todos los datos que tienes ahora en la app. ¿Seguir?`;
+    const y=document.createElement('button');y.type='button';y.className='pri';y.textContent='Sí, cargar copia';
+    const no=document.createElement('button');no.type='button';no.textContent='No';
+    const br=document.createElement('div');br.append(y,no);$('bm').append(t,br);
+    y.addEventListener('click',()=>{E=pendingImport.E;rate=pendingImport.rate;S=pendingImport.S;pendingImport=null;saveLocal();fillSettings();resetForm();render();$('bm').classList.remove('w');$('bm').textContent='Copia cargada.'});
+    no.addEventListener('click',()=>{pendingImport=null;$('bm').textContent='';$('bm').classList.remove('w')});
+  };
+  r.readAsText(f);
+});
+
+// Instalar
+let deferred=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('inst').hidden=false});
+$('inst').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('inst').hidden=true});
+window.addEventListener('appinstalled',()=>{$('inst').hidden=true});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>
