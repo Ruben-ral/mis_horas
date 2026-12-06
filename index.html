@@ -77,7 +77,11 @@ label input{display:block;width:100%;margin-top:6px;min-height:48px;font-size:16
 .gap{height:16px}
 .seg{border:0;padding:0;margin:0 0 14px}
 .seg legend{font-size:14px;font-weight:600;color:var(--mut);padding:0;margin-bottom:6px}
-.seg div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.seg #cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:10px}
+.seg .none{margin:0;font-size:15px;color:var(--warn);font-weight:600}
+.add{display:flex;gap:10px;align-items:flex-end;margin:4px 0 14px}.add label{flex:1;margin:0}
+.rm{margin:0 0 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.rm span{flex-basis:100%;font-size:14px;font-weight:600;color:var(--warn)}
+.rm .del{background:#c62f2f;border-color:#c62f2f;color:#fff}.rm .q{color:var(--warn);border-color:var(--line);font-size:14px;min-height:40px}
 .seg label{margin:0;position:relative}
 .seg input{position:absolute;opacity:0;width:1px;height:1px;margin:0;min-height:0;padding:0}
 .seg span{display:flex;align-items:center;justify-content:center;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:16px;font-weight:600;cursor:pointer}
@@ -89,10 +93,7 @@ label input{display:block;width:100%;margin-top:6px;min-height:48px;font-size:16
   <form id="f" class="card" novalidate>
     <h2 id="ft">Apuntar un día</h2>
     <label>Fecha<input type="date" id="fd" required></label>
-    <fieldset class="seg"><legend>¿Con quién?</legend><div>
-      <label><input type="radio" name="con" value="tito"><span id="cn-tito">Tito</span></label>
-      <label><input type="radio" name="con" value="pavon"><span id="cn-pavon">Pavón</span></label>
-    </div></fieldset>
+    <fieldset class="seg"><legend>¿Con quién?</legend><div id="cg"></div></fieldset>
     <label>Título <span class="opt">(opcional)</span><input type="text" id="ftt" maxlength="60" placeholder="Ej.: Inventario"></label>
     <div class="row">
       <label>Entrada<input type="time" id="fi" required></label>
@@ -105,18 +106,10 @@ label input{display:block;width:100%;margin-top:6px;min-height:48px;font-size:16
   </form>
   <div class="gap"></div>
   <div class="card">
-    <h2>Ajustes de cada uno</h2>
+    <h2>Con quién trabajas</h2>
     <p class="hint t0">Al elegir a una persona para apuntar un día, se rellenan solos su entrada, su salida y su descanso, y se usa su precio por hora. Puedes cambiar las horas de ese día antes de guardar.</p>
-    <fieldset class="pre"><legend id="lg-tito">Tito</legend>
-      <label>Nombre<input type="text" id="aj-tito-nombre" maxlength="20" autocomplete="off" placeholder="Tito"></label>
-      <div class="row"><label>Precio por hora (€)<input type="text" id="aj-tito-precio" inputmode="decimal" placeholder="Ej.: 9,50" autocomplete="off"></label><label>Descanso (min)<input type="text" id="aj-tito-descanso" inputmode="numeric" placeholder="0" autocomplete="off"></label></div>
-      <div class="row"><label>Entrada<input type="time" id="aj-tito-entrada"></label><label>Salida<input type="time" id="aj-tito-salida"></label></div>
-    </fieldset>
-    <fieldset class="pre"><legend id="lg-pavon">Pavón</legend>
-      <label>Nombre<input type="text" id="aj-pavon-nombre" maxlength="20" autocomplete="off" placeholder="Pavón"></label>
-      <div class="row"><label>Precio por hora (€)<input type="text" id="aj-pavon-precio" inputmode="decimal" placeholder="Ej.: 9,50" autocomplete="off"></label><label>Descanso (min)<input type="text" id="aj-pavon-descanso" inputmode="numeric" placeholder="0" autocomplete="off"></label></div>
-      <div class="row"><label>Entrada<input type="time" id="aj-pavon-entrada"></label><label>Salida<input type="time" id="aj-pavon-salida"></label></div>
-    </fieldset>
+    <div id="pl"></div>
+    <div class="add"><label>Añadir persona<input type="text" id="np" maxlength="20" placeholder="Nombre" autocomplete="off"></label><button type="button" id="npb">Añadir</button></div>
     <div class="acts"><button type="button" class="pri" id="ss">Guardar ajustes</button></div>
     <p class="pv" id="sm" aria-live="polite"></p>
     <p class="hint">Cada día guarda el precio que tenía al apuntarlo. Si cambias un precio y quieres actualizar un día ya apuntado, edítalo y guárdalo de nuevo.</p>
@@ -171,16 +164,22 @@ const fHd=m=>(m/60).toLocaleString('es-ES',{maximumFractionDigits:2})+' h';
 const eur=v=>v.toLocaleString('es-ES',{style:'currency',currency:'EUR'});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const okE=v=>v&&/^\d{4}-\d{2}-\d{2}$/.test(v.fecha)&&/^\d{2}:\d{2}$/.test(v.entrada)&&/^\d{2}:\d{2}$/.test(v.salida);
-const clean=v=>({fecha:v.fecha,entrada:v.entrada,salida:v.salida,titulo:typeof v.titulo==='string'?v.titulo.slice(0,60):'',descanso:Number.isInteger(v.descanso)&&v.descanso>0&&v.descanso<1440?v.descanso:0,nota:typeof v.nota==='string'?v.nota.slice(0,80):'',precio:typeof v.precio==='number'&&v.precio>0?v.precio:null,cobrado:v.cobrado===true,con:v.con==='tito'||v.con==='pavon'?v.con:''});
-const DEF={tito:'Tito',pavon:'Pavón'};
-const nm=k=>k?((S[k]&&S[k].nombre)||DEF[k]):'Sin asignar';
+const idOk=v=>typeof v==='string'&&/^[a-z0-9]{1,24}$/.test(v);
+const clean=v=>({fecha:v.fecha,entrada:v.entrada,salida:v.salida,titulo:typeof v.titulo==='string'?v.titulo.slice(0,60):'',descanso:Number.isInteger(v.descanso)&&v.descanso>0&&v.descanso<1440?v.descanso:0,nota:typeof v.nota==='string'?v.nota.slice(0,80):'',precio:typeof v.precio==='number'&&v.precio>0?v.precio:null,cobrado:v.cobrado===true,con:idOk(v.con)?v.con:''});
 const kid=e=>e.fecha+(e.con?'_'+e.con:'');
 const getCon=()=>(document.querySelector('input[name=con]:checked')||{}).value||'';
 const setCon=v=>document.querySelectorAll('input[name=con]').forEach(r=>{r.checked=r.value===v});
 const paid=e=>Math.max(0,mins(e.entrada,e.salida)-(e.descanso||0));
-const PK=['tito','pavon'];
-const cleanS=o=>{const r={};PK.forEach(k=>{const v=(o&&o[k])||{},hm=/^\d{2}:\d{2}$/;r[k]={nombre:typeof v.nombre==='string'?v.nombre.trim().slice(0,20):'',precio:typeof v.precio==='number'&&v.precio>0?v.precio:0,entrada:hm.test(v.entrada||'')?v.entrada:'',salida:hm.test(v.salida||'')?v.salida:'',descanso:Number.isInteger(v.descanso)&&v.descanso>0&&v.descanso<1440?v.descanso:0}});return r};
-const rateFor=k=>(S[k]&&S[k].precio)||rate;
+const HM=/^\d{2}:\d{2}$/;
+const cleanP=(v,id,def)=>({id,nombre:(typeof v.nombre==='string'?v.nombre.trim().slice(0,20):'')||def||'Sin nombre',precio:typeof v.precio==='number'&&v.precio>0?v.precio:0,entrada:HM.test(v.entrada||'')?v.entrada:'',salida:HM.test(v.salida||'')?v.salida:'',descanso:Number.isInteger(v.descanso)&&v.descanso>0&&v.descanso<1440?v.descanso:0});
+const cleanS=o=>{o=o||{};const ps=[];
+  if(Array.isArray(o.people)){const seen=new Set();o.people.forEach(v=>{if(v&&idOk(v.id)&&!seen.has(v.id)&&ps.length<20){seen.add(v.id);ps.push(cleanP(v,v.id,''))}})}
+  else{ps.push(cleanP(o.tito||{},'tito','Tito'),cleanP(o.pavon||{},'pavon','Pavón'))}
+  return{people:ps}};
+const per=k=>S.people.find(p=>p.id===k);
+const nm=k=>{const p=per(k);return p?p.nombre:'Sin asignar'};
+const grp=e=>per(e.con)?e.con:'';
+const rateFor=k=>{const p=per(k);return(p&&p.precio)||rate};
 const pay=e=>paid(e)/60*(e.precio??rateFor(e.con));
 const fmtN=v=>v?String(v).replace('.',','):'';
 const brk=()=>{const v=parseInt($('fb').value,10);return isFinite(v)&&v>0?v:0};
@@ -207,9 +206,9 @@ function render(){
   const all=Object.values(E);let ah=0,ae=0,f0='';all.forEach(e=>{ah+=mins(e.entrada,e.salida);ae+=pay(e);if(!f0||e.fecha<f0)f0=e.fecha});
   $('aH').textContent=fHd(ah);$('aD').textContent=all.length+(all.length===1?' día':' días');$('aE').textContent=eur(ae);
   const dd=n=>n+(n===1?' día':' días'),sum=a=>a.reduce((s,e)=>s+pay(e),0);
-  const P=['tito','pavon'];if(all.some(e=>!e.con))P.push('');
+  const P=S.people.map(p=>p.id);if(all.some(e=>!per(e.con)))P.push('');
   let pg='<span></span><span>Por cobrar</span><span>Ya cobrado</span>',pa='';
-  P.forEach(k=>{const mine=all.filter(e=>e.con===k),pe=mine.filter(e=>!e.cobrado),ce=mine.filter(e=>e.cobrado);
+  P.forEach(k=>{const mine=all.filter(e=>grp(e)===k),pe=mine.filter(e=>!e.cobrado),ce=mine.filter(e=>e.cobrado);
     pg+=`<b class="nm">${esc(nm(k))}</b><div><b class="am">${eur(sum(pe))}</b><small>${dd(pe.length)}</small></div><div><b>${eur(sum(ce))}</b><small>${dd(ce.length)}</small></div>`;
     if(!pe.length){if(askAll===k)askAll=null;return}
     pa+=askAll===k?`<span>¿Marcar ${dd(pe.length)} ${k?'de '+esc(nm(k)):'sin asignar'} como ${pe.length===1?'cobrado':'cobrados'}?</span><button data-p="yes" data-k="${k}">Sí, marcar</button><button data-p="no" class="no">No</button>`
@@ -222,7 +221,7 @@ function render(){
     return `<li class="it${e.cobrado?' ok':''}" data-f="${k}">
       <div class="dt"><b>${d.getDate()}</b><span>${DIA[d.getDay()]}</span></div>
       <div>${e.titulo?`<div class="tt">${esc(e.titulo)}</div>`:''}<div class="hr"><span class="tm">${e.entrada} – ${e.salida}</span>${e.salida<=e.entrada?' <em>(día siguiente)</em>':''}</div>
-      <div class="tags">${e.con?`<span class="tag q">${esc(nm(e.con))}</span>`:''}${e.cobrado?'<span class="tag c">Cobrado</span>':'<span class="tag p">Por cobrar</span>'}</div>
+      <div class="tags">${per(e.con)?`<span class="tag q">${esc(nm(e.con))}</span>`:''}${e.cobrado?'<span class="tag c">Cobrado</span>':'<span class="tag p">Por cobrar</span>'}</div>
       <div class="sub"><b>${fH(m)}</b>${e.descanso?' · descanso '+fH(e.descanso):''}${p>0?' · '+eur(paid(e)/60*p):''}</div>${e.nota?`<div class="nt">${esc(e.nota)}</div>`:''}</div>
       <div class="bt">${confirmDel===k?'<button data-a="yes" class="del">Sí, borrar</button><button data-a="no">No</button>':(e.cobrado?'<button data-a="pay" class="paid" aria-pressed="true">✓ Cobrado</button>':'<button data-a="pay" class="unpaid" aria-pressed="false">Marcar cobrado</button>')+'<button data-a="ed">Editar</button><button data-a="rm">Borrar</button>'}</div>
     </li>`}).join(''):'<li class="empty">Aún no hay días apuntados en este mes.</li>';
@@ -242,7 +241,7 @@ $('f').addEventListener('submit',async ev=>{
   const f=$('fd').value,i=$('fi').value,o=$('fo').value;
   if(!f||!i||!o){$('pv').textContent='Rellena la fecha, la entrada y la salida.';$('pv').classList.add('w');return}
   if(i===o){$('pv').textContent='La entrada y la salida no pueden ser iguales.';$('pv').classList.add('w');return}
-  const cn=getCon();if(!cn){$('pv').textContent='Elige con quién has trabajado ese día.';$('pv').classList.add('w');return}
+  const cn=getCon();if(!cn||!per(cn)){$('pv').textContent='Elige con quién has trabajado ese día.';$('pv').classList.add('w');return}
   const b=brk();if(b>=mins(i,o)){$('pv').textContent='El descanso no puede durar más que el turno.';$('pv').classList.add('w');return}
   const e={fecha:f,entrada:i,salida:o,titulo:$('ftt').value.trim().slice(0,60),descanso:b,nota:$('fn').value.trim().slice(0,80),precio:rateFor(cn)>0?rateFor(cn):null,con:cn};
   const nk=kid(e),old=editing;e.cobrado=!!(old&&E[old]&&E[old].cobrado);E[nk]=e;if(old&&old!==nk)delete E[old];
@@ -253,8 +252,8 @@ $('f').addEventListener('submit',async ev=>{
 });
 $('cx').addEventListener('click',resetForm);
 ['fd','fi','fo','fb'].forEach(id=>$(id).addEventListener('input',preview));
-function applyPreset(k){if(editing||!S[k])return;const p=S[k];if(!(p.entrada||p.salida||p.descanso))return;if(p.entrada)$('fi').value=p.entrada;if(p.salida)$('fo').value=p.salida;$('fb').value=p.descanso||''}
-document.querySelectorAll('input[name=con]').forEach(r=>r.addEventListener('change',()=>{applyPreset(r.value);preview()}));
+function applyPreset(k){const p=per(k);if(editing||!p)return;if(!(p.entrada||p.salida||p.descanso))return;if(p.entrada)$('fi').value=p.entrada;if(p.salida)$('fo').value=p.salida;$('fb').value=p.descanso||''}
+$('cg').addEventListener('change',ev=>{const r=ev.target;if(r&&r.name==='con'){applyPreset(r.value);preview()}});
 $('ls').addEventListener('click',async ev=>{
   const b=ev.target.closest('button[data-a]');if(!b)return;
   const f=b.closest('.it').dataset.f,a=b.dataset.a;
@@ -270,23 +269,58 @@ $('pa').addEventListener('click',async ev=>{
   if(p==='ask'){askAll=b.dataset.k;render();return}
   if(p==='no'){askAll=null;render();return}
   if(!mode){st('Espera un momento, aún se están cargando tus datos.',true);return}
-  const k=b.dataset.k||'';const list=Object.values(E).filter(e=>!e.cobrado&&e.con===k).map(e=>({...e,cobrado:true}));
+  const k=b.dataset.k||'';const list=Object.values(E).filter(e=>!e.cobrado&&grp(e)===k).map(e=>({...e,cobrado:true}));
   askAll=null;list.forEach(e=>{E[kid(e)]=e});render();
   saveLocal();
 });
 $('prev').addEventListener('click',()=>{view.m--;if(view.m<0){view.m=11;view.y--}confirmDel=null;render()});
 $('next').addEventListener('click',()=>{view.m++;if(view.m>11){view.m=0;view.y++}confirmDel=null;render()});
-function fillSettings(){PK.forEach(k=>{$('cn-'+k).textContent=nm(k);$('lg-'+k).textContent=nm(k)});const a=document.activeElement;if(a&&a.id&&a.id.startsWith('aj-'))return;
-  PK.forEach(k=>{const p=S[k];$('cn-'+k).textContent=nm(k);$('lg-'+k).textContent=nm(k);$('aj-'+k+'-nombre').value=nm(k);$('aj-'+k+'-precio').value=fmtN(p.precio||rate);$('aj-'+k+'-descanso').value=p.descanso||'';$('aj-'+k+'-entrada').value=p.entrada;$('aj-'+k+'-salida').value=p.salida})}
+function renderCon(){const cur=getCon();
+  $('cg').innerHTML=S.people.length?S.people.map(p=>`<label><input type="radio" name="con" value="${p.id}"${p.id===cur?' checked':''}><span>${esc(p.nombre)}</span></label>`).join(''):'<p class="none">Añade a alguien en «Con quién trabajas» para poder apuntar días.</p>'}
+let confirmRm=null;
+function rmBox(p){const n=Object.values(E).filter(e=>e.con===p.id),pe=n.filter(e=>!e.cobrado).reduce((s,e)=>s+pay(e),0);
+  if(confirmRm!==p.id)return `<button type="button" class="q" data-r="ask">Quitar a ${esc(p.nombre)}</button>`;
+  return `<span>${n.length?`Se quitará a ${esc(p.nombre)} y se borrará${n.length===1?' su día apuntado':`n sus ${n.length} días apuntados`}${pe>0?` (${eur(pe)} por cobrar)`:''}. No se puede deshacer.`:`¿Quitar a ${esc(p.nombre)}?`}</span><button type="button" class="del" data-r="yes">Sí, quitar${n.length?' y borrar':''}</button><button type="button" data-r="no">No</button>`}
+function renderPeople(force){if(!force&&$('pl').contains(document.activeElement))return;
+  $('pl').innerHTML=S.people.map(p=>`<fieldset class="pre" data-id="${p.id}"><legend>${esc(p.nombre)}</legend>
+      <label>Nombre<input type="text" id="aj-${p.id}-nombre" maxlength="20" autocomplete="off" value="${esc(p.nombre)}"></label>
+      <div class="row"><label>Precio por hora (€)<input type="text" id="aj-${p.id}-precio" inputmode="decimal" placeholder="Ej.: 9,50" autocomplete="off" value="${fmtN(p.precio||rate)}"></label><label>Descanso (min)<input type="text" id="aj-${p.id}-descanso" inputmode="numeric" placeholder="0" autocomplete="off" value="${p.descanso||''}"></label></div>
+      <div class="row"><label>Entrada<input type="time" id="aj-${p.id}-entrada" value="${p.entrada}"></label><label>Salida<input type="time" id="aj-${p.id}-salida" value="${p.salida}"></label></div>
+      <div class="rm">${rmBox(p)}</div></fieldset>`).join('')}
+function fillSettings(){renderCon();renderPeople(false)}
+function collect(){S.people.forEach(p=>{const el=f=>$('aj-'+p.id+'-'+f);if(!el('nombre'))return;const g=f=>el(f).value.trim();
+  const pr=parseFloat(g('precio').replace(',','.')),de=parseInt(g('descanso'),10);
+  p.nombre=g('nombre').slice(0,20)||p.nombre;p.precio=isFinite(pr)&&pr>0?Math.round(pr*100)/100:0;
+  p.entrada=HM.test(g('entrada'))?g('entrada'):'';p.salida=HM.test(g('salida'))?g('salida'):'';p.descanso=isFinite(de)&&de>0&&de<1440?de:0})}
+const sm=(t,w)=>{$('sm').textContent=t;$('sm').classList.toggle('w',!!w)};
+const afterPeople=()=>{renderCon();renderPeople(true);render();preview()};
 $('ss').addEventListener('click',async()=>{
-  document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
-  const n={};for(const k of PK){const g=f=>$('aj-'+k+'-'+f).value.trim(),nb=g('nombre'),pr=parseFloat(g('precio').replace(',','.')),de=parseInt(g('descanso'),10);
-    n[k]={nombre:nb===DEF[k]?'':nb,precio:isFinite(pr)&&pr>0?Math.round(pr*100)/100:0,entrada:g('entrada'),salida:g('salida'),descanso:isFinite(de)&&de>0&&de<1440?de:0}}
-  S=cleanS(n);fillSettings();render();preview();$('sm').textContent='Ajustes guardados.';
+  if(!mode){sm('Espera un momento, aún se están cargando tus datos.',true);return}
+  if(S.people.some(p=>$('aj-'+p.id+'-nombre')&&!$('aj-'+p.id+'-nombre').value.trim())){sm('Pon un nombre a cada persona.',true);return}
+  collect();S=cleanS(S);afterPeople();sm('Ajustes guardados.');
+  await putR();
+});
+$('npb').addEventListener('click',async()=>{
+  if(!mode){sm('Espera un momento, aún se están cargando tus datos.',true);return}
+  const name=$('np').value.trim().slice(0,20);if(!name){sm('Escribe el nombre de la persona que quieres añadir.',true);return}
+  if(S.people.length>=20){sm('Como mucho puedes tener 20 personas.',true);return}
+  if(S.people.some(p=>p.nombre.toLowerCase()===name.toLowerCase())){sm('Ya tienes a alguien con ese nombre.',true);return}
+  collect();S.people.push(cleanP({nombre:name},'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),''));
+  $('np').value='';afterPeople();sm(`Has añadido a ${name}. Pon su precio y su horario y pulsa «Guardar ajustes».`);
+  await putR();
+});
+$('np').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('npb').click()}});
+$('pl').addEventListener('click',async ev=>{
+  const b=ev.target.closest('button[data-r]');if(!b)return;const fs=b.closest('fieldset');const id=fs&&fs.dataset.id;const p=per(id);if(!p)return;const r=b.dataset.r;
+  if(r==='ask'||r==='no'){confirmRm=r==='ask'?id:null;fs.querySelector('.rm').innerHTML=rmBox(p);return}
+  if(!mode){sm('Espera un momento, aún se están cargando tus datos.',true);return}
+  collect();confirmRm=null;const del=Object.values(E).filter(e=>e.con===id);
+  S={people:S.people.filter(x=>x.id!==id)};del.forEach(e=>{delete E[kid(e)]});if(editing&&!E[editing])resetForm();
+  afterPeople();sm(`Has quitado a ${p.nombre}${del.length?' y sus días':''}.`);
   await putR();
 });
 
-const fillTimes=()=>{if($('fi').value||$('fo').value)return;const l=Object.values(E).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];if(l){$('fi').value=l.entrada;$('fo').value=l.salida;if(l.descanso)$('fb').value=l.descanso;if(l.con&&!getCon())setCon(l.con)}if(getCon())applyPreset(getCon())};
+const fillTimes=()=>{if($('fi').value||$('fo').value)return;const l=Object.values(E).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];if(l){$('fi').value=l.entrada;$('fo').value=l.salida;if(l.descanso)$('fb').value=l.descanso;if(l.con&&per(l.con)&&!getCon())setCon(l.con)}if(getCon())applyPreset(getCon())};
 const local=msg=>{mode='local';loadLocal();fillSettings();fillTimes();render();preview();st(msg,true)};
 
 $('fd').value=key(new Date());
@@ -294,10 +328,9 @@ local('Los datos se guardan en este móvil. Haz una copia de seguridad de vez en
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 // Copia de seguridad
-const today=()=>key(new Date());
 $('bx').addEventListener('click',async()=>{
-  const data=JSON.stringify({app:'mis-horas',version:1,creada:new Date().toISOString(),E,rate,S},null,1);
-  const name='mis-horas-copia-'+today()+'.json';
+  const data=JSON.stringify({app:'mis-horas',version:2,creada:new Date().toISOString(),E,rate,S},null,1);
+  const name='mis-horas-copia-'+key(new Date())+'.json';
   try{const file=new File([data],name,{type:'application/json'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Copia de Mis horas'});$('bm').textContent='Copia lista.';$('bm').classList.remove('w');return}}catch(e){if(e&&e.name==='AbortError')return}
   try{const u=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
@@ -318,7 +351,7 @@ $('bf').addEventListener('change',()=>{
     const y=document.createElement('button');y.type='button';y.className='pri';y.textContent='Sí, cargar copia';
     const no=document.createElement('button');no.type='button';no.textContent='No';
     const br=document.createElement('div');br.append(y,no);$('bm').append(t,br);
-    y.addEventListener('click',()=>{E=pendingImport.E;rate=pendingImport.rate;S=pendingImport.S;pendingImport=null;saveLocal();fillSettings();resetForm();render();$('bm').classList.remove('w');$('bm').textContent='Copia cargada.'});
+    y.addEventListener('click',()=>{E=pendingImport.E;rate=pendingImport.rate;S=pendingImport.S;pendingImport=null;saveLocal();resetForm();afterPeople();$('bm').classList.remove('w');$('bm').textContent='Copia cargada.'});
     no.addEventListener('click',()=>{pendingImport=null;$('bm').textContent='';$('bm').classList.remove('w')});
   };
   r.readAsText(f);
